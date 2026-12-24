@@ -5,9 +5,11 @@ import {
   Controls,
   MiniMap,
   ReactFlow,
+  ReactFlowProvider,
   addEdge,
   useEdgesState,
   useNodesState,
+  useReactFlow,
   type Connection,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
@@ -27,8 +29,17 @@ import { flowToGraph, graphToFlow, nextNodeId, type FlowEdge, type FlowNode } fr
 const nodeTypes = { workflow: WorkflowNodeCard };
 
 export function EditorPage() {
+  return (
+    <ReactFlowProvider>
+      <EditorCanvas />
+    </ReactFlowProvider>
+  );
+}
+
+function EditorCanvas() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { fitView } = useReactFlow();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [enabled, setEnabled] = useState(true);
@@ -40,6 +51,16 @@ export function EditorPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [payloadText, setPayloadText] = useState("{\n  \"amount\": 140\n}");
   const [saving, setSaving] = useState(false);
+  const [baseline, setBaseline] = useState("");
+
+  function snapshot(nextName: string, nextDescription: string, nextEnabled: boolean, nextNodes: FlowNode[], nextEdges: FlowEdge[]) {
+    return JSON.stringify({
+      name: nextName,
+      description: nextDescription,
+      enabled: nextEnabled,
+      graph: flowToGraph(nextNodes, nextEdges),
+    });
+  }
 
   useEffect(() => {
     if (!id) return;
@@ -53,9 +74,25 @@ export function EditorPage() {
         const flow = graphToFlow(workflow.graph);
         setNodes(flow.nodes);
         setEdges(flow.edges);
+        setBaseline(
+          JSON.stringify({
+            name: workflow.name,
+            description: workflow.description,
+            enabled: workflow.enabled,
+            graph: workflow.graph,
+          }),
+        );
+        const trigger = workflow.graph.nodes.find((node) => node.type === "trigger.manual");
+        const stored = sessionStorage.getItem(`helmsman:payload:${id}`);
+        if (stored) {
+          setPayloadText(stored);
+        } else if (trigger && "defaultPayload" in trigger.config) {
+          setPayloadText(JSON.stringify(trigger.config.defaultPayload, null, 2));
+        }
+        window.setTimeout(() => fitView({ padding: 0.18, duration: 200 }), 40);
       })
       .catch((err: unknown) => setError(err instanceof Error ? err.message : "Unable to load workflow."));
-  }, [id, setEdges, setNodes]);
+  }, [fitView, id, setEdges, setNodes]);
 
   const selected = useMemo(
     () => nodes.find((node) => node.id === selectedId)?.data.workflowNode ?? null,
@@ -120,6 +157,11 @@ export function EditorPage() {
       if (!validation.ok) {
         throw new Error(validation.issues.map((issue) => issue.message).join(" "));
       }
+      const current = snapshot(name, description, enabled, nodes, edges);
+      if (baseline && current === baseline) {
+        setNotice(`No graph changes. Still on version ${version}.`);
+        return;
+      }
       const updated = await api.updateWorkflow(id, {
         name,
         description,
@@ -130,6 +172,14 @@ export function EditorPage() {
       const flow = graphToFlow(updated.workflow.graph);
       setNodes(flow.nodes);
       setEdges(flow.edges);
+      setBaseline(
+        JSON.stringify({
+          name: updated.workflow.name,
+          description: updated.workflow.description,
+          enabled: updated.workflow.enabled,
+          graph: updated.workflow.graph,
+        }),
+      );
       setNotice(`Saved version ${updated.workflow.currentVersion}. Reload uses this same JSON.`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Save failed.");
@@ -144,6 +194,7 @@ export function EditorPage() {
     try {
       await save();
       const payload = parsePayload(payloadText);
+      sessionStorage.setItem(`helmsman:payload:${id}`, payloadText);
       const result = await api.runWorkflow(id, payload);
       navigate(`/runs/${result.run.id}`);
     } catch (err) {
@@ -227,6 +278,8 @@ export function EditorPage() {
             onConnect={onConnect}
             onNodeClick={(_event, node) => setSelectedId(node.id)}
             fitView
+            fitViewOptions={{ padding: 0.18 }}
+            minZoom={0.4}
           >
             <Background />
             <MiniMap />

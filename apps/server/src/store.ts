@@ -29,6 +29,20 @@ export interface RunRecord {
   finishedAt: string | null;
 }
 
+function canonicalJson(value: unknown): string {
+  return JSON.stringify(value, (_key, nested) => {
+    if (nested && typeof nested === "object" && !Array.isArray(nested)) {
+      return Object.keys(nested as Record<string, unknown>)
+        .sort()
+        .reduce<Record<string, unknown>>((acc, key) => {
+          acc[key] = (nested as Record<string, unknown>)[key];
+          return acc;
+        }, {});
+    }
+    return nested;
+  });
+}
+
 function mapWorkflow(row: Record<string, unknown>): WorkflowRecord {
   return {
     id: String(row.id),
@@ -133,6 +147,19 @@ export async function updateWorkflow(
     if (!current.rows[0]) {
       await client.query("ROLLBACK");
       return null;
+    }
+    const currentGraph = await client.query(
+      `SELECT graph FROM workflow_versions WHERE workflow_id = $1 AND version = $2`,
+      [id, current.rows[0].current_version],
+    );
+    const unchanged =
+      current.rows[0].name === input.name &&
+      current.rows[0].description === input.description &&
+      Boolean(current.rows[0].enabled) === input.enabled &&
+      canonicalJson(currentGraph.rows[0]?.graph) === canonicalJson(input.graph);
+    if (unchanged) {
+      await client.query("COMMIT");
+      return { ...mapWorkflow(current.rows[0]), graph: input.graph };
     }
     const nextVersion = Number(current.rows[0].current_version) + 1;
     const updated = await client.query(

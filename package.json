@@ -22,6 +22,7 @@
     "setup": "bash scripts/setup-db.sh && npm install && npm run migrate && npm run seed",
     "test": "npm run test -w @helmsman/schema && npm run test -w @helmsman/server && npm run test -w @helmsman/web",
     "test:schema": "npm run test -w @helmsman/schema",
-    "typecheck": "npm run typecheck -w @helmsman/schema && npm run typecheck -w @helmsman/server && npm run typecheck -w @helmsman/web"
+    "typecheck": "npm run typecheck -w @helmsman/schema && npm run typecheck -w @helmsman/server && npm run typecheck -w @helmsman/web",
+    "postinstall": "npm run build -w @helmsman/schema"
   }
 }

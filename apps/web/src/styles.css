@@ -120,6 +120,11 @@ a { color: inherit; }
 
 .btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
 .table {
   width: 100%;
   border-collapse: collapse;
@@ -218,7 +223,7 @@ a { color: inherit; }
 }
 
 .workflow-node {
-  min-width: 180px;
+  min-width: 196px;
   border: 1px solid #cbbfa8;
   background: white;
   padding: 8px 10px 10px;
@@ -257,7 +262,14 @@ a { color: inherit; }
 
 @media (max-width: 980px) {
   .app-shell { grid-template-columns: 1fr; }
-  .rail { border-right: 0; border-bottom: 1px solid var(--line); }
+  .rail { border-right: 0; border-bottom: 1px solid var(--line); padding: 16px; }
+  .nav { flex-direction: row; flex-wrap: wrap; }
+  .rail-note { margin-top: 0; }
+  .main { padding: 16px; overflow-x: hidden; }
+  .page-head { flex-direction: column; align-items: stretch; }
   .editor-layout { grid-template-columns: 1fr; }
-  .canvas-wrap { height: 520px; }
+  .canvas-wrap { height: 420px; }
+  .row { width: 100%; }
+  .field, .field input, .field textarea { width: 100%; }
+  .hide-narrow { display: none; }
 }

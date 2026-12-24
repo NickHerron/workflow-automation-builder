@@ -57,13 +57,14 @@ export function WorkflowListPage() {
       ) : workflows.length === 0 ? (
         <div className="banner">No workflows yet. Create one or run the seed command to load the demo set.</div>
       ) : (
+        <div className="table-wrap">
         <table className="table">
           <thead>
             <tr>
               <th>Name</th>
               <th>Trigger</th>
-              <th>Version</th>
-              <th>Updated</th>
+              <th className="hide-narrow">Version</th>
+              <th className="hide-narrow">Updated</th>
               <th></th>
             </tr>
           </thead>
@@ -77,8 +78,8 @@ export function WorkflowListPage() {
                     <div className="muted">{workflow.description}</div>
                   </td>
                   <td>{trigger?.type === "trigger.schedule" ? "Schedule" : "Manual"}</td>
-                  <td>v{workflow.currentVersion}</td>
-                  <td>{new Date(workflow.updatedAt).toLocaleString()}</td>
+                  <td className="hide-narrow">v{workflow.currentVersion}</td>
+                  <td className="hide-narrow">{new Date(workflow.updatedAt).toLocaleString()}</td>
                   <td>
                     <Link to={`/workflows/${workflow.id}`}>Edit</Link>
                   </td>
@@ -87,6 +88,7 @@ export function WorkflowListPage() {
             })}
           </tbody>
         </table>
+        </div>
       )}
     </div>
   );

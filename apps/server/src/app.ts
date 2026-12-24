@@ -56,8 +56,9 @@ export async function buildApp(db: Db, config: AppConfig, options: { inlineRuns?
   await app.register(cors, { origin: [config.webOrigin, "http://localhost:5173"] });
 
   app.setErrorHandler((error, _request, reply) => {
-    const status = (error as { statusCode?: number }).statusCode ?? 500;
-    reply.status(status).send({ error: error.message });
+    const err = error as { statusCode?: number; message?: string };
+    const status = err.statusCode ?? 500;
+    reply.status(status).send({ error: err.message ?? "Unexpected error." });
   });
 
   app.get("/health", async () => ({
@@ -80,6 +81,7 @@ export async function buildApp(db: Db, config: AppConfig, options: { inlineRuns?
     if (next <= failUntil) {
       throw httpError(503, `Flaky demo failed attempt ${next}`);
     }
+    flakyCounters.delete(key);
     return { ok: true, attempts: next, key };
   });
 

@@ -33,6 +33,7 @@ export function InboxPage() {
       {items.length === 0 ? (
         <div className="banner">No notifications yet.</div>
       ) : (
+        <div className="table-wrap">
         <table className="table">
           <thead>
             <tr>
@@ -66,6 +67,7 @@ export function InboxPage() {
             ))}
           </tbody>
         </table>
+        </div>
       )}
     </div>
   );

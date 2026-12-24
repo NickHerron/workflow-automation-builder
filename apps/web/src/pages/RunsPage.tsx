@@ -36,6 +36,7 @@ export function RunsPage() {
       {runs.length === 0 ? (
         <div className="banner">No runs yet. Open a manual workflow and press Run now.</div>
       ) : (
+        <div className="table-wrap">
         <table className="table">
           <thead>
             <tr>
@@ -60,6 +61,7 @@ export function RunsPage() {
             ))}
           </tbody>
         </table>
+        </div>
       )}
     </div>
   );

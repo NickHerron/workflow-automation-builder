@@ -46,6 +46,7 @@ export function RunDetailPage() {
         <Link to="/runs">All runs</Link>
       </div>
       {run.error && <div className="banner error">{run.error}</div>}
+      <div className="table-wrap">
       <table className="table">
         <thead>
           <tr>
@@ -68,6 +69,7 @@ export function RunDetailPage() {
           ))}
         </tbody>
       </table>
+      </div>
       <div>
         <h2>Execution log</h2>
         <div className="log-list">
