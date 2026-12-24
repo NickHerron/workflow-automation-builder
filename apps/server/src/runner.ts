@@ -109,28 +109,14 @@ export async function createAndMaybeQueueRun(
       ? ((trigger.config as { defaultPayload: Record<string, JsonValue> }).defaultPayload ?? {})
       : {};
 
-  try {
-    return await insertRun(db, {
-      workflowId: workflow.id,
-      workflowVersion: workflow.currentVersion,
-      triggerType: input.triggerType,
-      status: "queued",
-      payload: { ...defaultPayload, ...(input.payload ?? {}) },
-      idempotencyKey: input.idempotencyKey ?? null,
-    });
-  } catch (error) {
-    const code = (error as { code?: string }).code;
-    if (code === "23505" && input.idempotencyKey) {
-      const existing = await db.query(`SELECT * FROM workflow_runs WHERE idempotency_key = $1`, [
-        input.idempotencyKey,
-      ]);
-      if (existing.rows[0]) {
-        const run = await getRun(db, String(existing.rows[0].id));
-        if (run) return run;
-      }
-    }
-    throw error;
-  }
+  return insertRun(db, {
+    workflowId: workflow.id,
+    workflowVersion: workflow.currentVersion,
+    triggerType: input.triggerType,
+    status: "queued",
+    payload: { ...defaultPayload, ...(input.payload ?? {}) },
+    idempotencyKey: input.idempotencyKey ?? null,
+  });
 }
 
 export function scheduleConfigFromGraph(graph: WorkflowGraph): ScheduleTriggerConfig | null {

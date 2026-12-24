@@ -149,7 +149,9 @@ export async function buildApp(db: Db, config: AppConfig, options: { inlineRuns?
       triggerType: "manual",
       payload: (body.payload ?? {}) as never,
     });
-    await enqueueJob(db, { kind: "execute_run", payload: { runId: run.id } });
+    if (!(options.inlineRuns || body.wait)) {
+      await enqueueJob(db, { kind: "execute_run", payload: { runId: run.id } });
+    }
     if (options.inlineRuns || body.wait) {
       const finished = await executeStoredRun(db, config, run.id);
       return { run: finished };

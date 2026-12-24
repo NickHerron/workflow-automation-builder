@@ -16,7 +16,9 @@ describe("linear workflow API", () => {
   beforeAll(async () => {
     db = createPool(databaseUrl);
     await migrate(db);
-    await db.query("TRUNCATE notifications, run_logs, run_steps, workflow_runs, jobs, schedules, workflow_versions, workflows CASCADE");
+    await db.query(
+      "TRUNCATE notifications, run_logs, run_steps, workflow_runs, jobs, schedules, workflow_versions, workflows CASCADE",
+    );
     app = await buildApp(db, loadConfig({ databaseUrl }), { inlineRuns: true });
   });
 

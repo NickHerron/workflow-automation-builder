@@ -175,6 +175,7 @@ export async function insertRun(
   const result = await db.query(
     `INSERT INTO workflow_runs (workflow_id, workflow_version, trigger_type, status, input, idempotency_key)
      VALUES ($1, $2, $3, $4, $5::jsonb, $6)
+     ON CONFLICT (idempotency_key) DO NOTHING
      RETURNING *`,
     [
       input.workflowId,
@@ -185,6 +186,15 @@ export async function insertRun(
       input.idempotencyKey ?? null,
     ],
   );
+  if (!result.rows[0]) {
+    const existing = await db.query(`SELECT * FROM workflow_runs WHERE idempotency_key = $1`, [
+      input.idempotencyKey,
+    ]);
+    if (!existing.rows[0]) {
+      throw new Error("Run insert conflicted but the existing row was not found.");
+    }
+    return mapRun(existing.rows[0]);
+  }
   return mapRun(result.rows[0]);
 }
 
